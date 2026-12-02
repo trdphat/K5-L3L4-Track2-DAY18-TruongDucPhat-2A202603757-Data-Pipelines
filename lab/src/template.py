@@ -401,13 +401,53 @@ def check_schema_evolution_backward(
         - breaking_fields: List[str]
         - reasons: List[str]
     """
-    # TODO 7: Implement BACKWARD compatibility check.
-    _ = (registry, subject, candidate_schema)
+    prev_schema = registry.get_latest_schema(subject)
+    if prev_schema is None:
+        ver = registry.register_raw(subject, candidate_schema)
+        return {
+            "compatible": True,
+            "registered_version": ver,
+            "breaking_fields": [],
+            "reasons": [],
+        }
+
+    prev_fields = {f["name"]: f for f in prev_schema.get("fields", [])}
+    breaking_fields: List[str] = []
+    reasons: List[str] = []
+
+    for field in candidate_schema.get("fields", []):
+        name = field["name"]
+        if name not in prev_fields:
+            # New consumer reading old data needs a value for this field -> must have a default.
+            if field.get("required", False) and "default" not in field:
+                breaking_fields.append(name)
+                reasons.append(
+                    f"New field '{name}' is required but has no default; "
+                    "old records cannot be read by the new schema"
+                )
+        else:
+            old_type = prev_fields[name].get("type")
+            new_type = field.get("type")
+            if new_type != old_type:
+                breaking_fields.append(name)
+                reasons.append(
+                    f"Field '{name}' changed type from '{old_type}' to '{new_type}'"
+                )
+
+    if breaking_fields:
+        return {
+            "compatible": False,
+            "registered_version": None,
+            "breaking_fields": breaking_fields,
+            "reasons": reasons,
+        }
+
+    ver = registry.register_raw(subject, candidate_schema)
     return {
-        "compatible": False,
-        "registered_version": None,
+        "compatible": True,
+        "registered_version": ver,
         "breaking_fields": [],
-        "reasons": ["Not implemented yet"],
+        "reasons": [],
     }
 
 
