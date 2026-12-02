@@ -1,0 +1,228 @@
+{
+  "checked_at_gmt7": "2026-12-02T20:33:27+07:00",
+  "code_revision": "392e4c12a377a3e047141926f767af9b852e8978",
+  "template_sha256": "e7ba21892fff732af387c18b0ef3e5893697914cd0b73297a6aef64405267f3d",
+  "environment": {
+    "python": "3.13.17",
+    "platform": "Windows-11-10.0.26100-SP0",
+    "pytest": "8.4.2"
+  },
+  "checks": {
+    "frozen": {
+      "command": [
+        ".venv/Scripts/python.exe",
+        "lab/tools/check_frozen.py"
+      ],
+      "exit_code": 0,
+      "output": "FROZEN OK: 17/17 protected files match.\n"
+    },
+    "core": {
+      "command": [
+        ".venv/Scripts/python.exe",
+        "lab/tools/test_lab.py",
+        "lab/tests/autograder",
+        "-q"
+      ],
+      "exit_code": 0,
+      "output": "..........                                                               [100%]\n10 passed in 0.05s\n"
+    },
+    "edge": {
+      "command": [
+        ".venv/Scripts/python.exe",
+        "lab/tools/test_lab.py",
+        "lab/tests/test_edge_cases.py",
+        "lab/tests/test_frozen.py",
+        "-q"
+      ],
+      "exit_code": 0,
+      "output": "..................                                                       [100%]\n18 passed in 3.51s\n"
+    },
+    "smoke": {
+      "command": [
+        ".venv/Scripts/python.exe",
+        "lab/src/template.py"
+      ],
+      "exit_code": 0,
+      "output": "=== LAB 18 Smoke Run (Starter Template) ===\n[M1 Delete Visibility]  batch_saw_delete=False | tombstones=1\n[M2 Outbox Atomic]      committed=True\n[M3 Crash & Replay]     merge_matches_golden=True | append_corrupted=True\n[M4 Slot Hygiene]       alert_triggered=True | lag_after_hb=0\n[M5 Schema BACKWARD]    v1_compatible=True\nStarter template ran cleanly without crashing. Now complete TODO 1-7!\n"
+    }
+  },
+  "m1": {
+    "batch_shipment_ids": [
+      "LX-1001",
+      "LX-1002",
+      "LX-1003",
+      "LX-1004",
+      "LX-1005",
+      "LX-1006",
+      "LX-1007",
+      "LX-1008",
+      "LX-HOP-001"
+    ],
+    "batch_saw_delete": false,
+    "batch_saw_intermediate_failed": false,
+    "cdc_delete_events": [
+      {
+        "key": "LX-DEL-001",
+        "value": {
+          "op": "d",
+          "lsn": 14,
+          "ts_ms": 1764664000000,
+          "before": {
+            "cod_amount_vnd": 1500000,
+            "depot_id": "HN-CG",
+            "shipment_id": "LX-DEL-001",
+            "status": "CREATED",
+            "updated_at_ms": 1764657900000
+          },
+          "after": null,
+          "source": {
+            "db": "logix_ops",
+            "table": "cod_shipments"
+          }
+        }
+      }
+    ],
+    "tombstone_events": [
+      {
+        "key": "LX-DEL-001",
+        "value": null
+      }
+    ],
+    "cdc_hop_statuses": [
+      "CREATED",
+      "IN_TRANSIT",
+      "DELIVERY_FAILED",
+      "COD_COLLECTED"
+    ]
+  },
+  "m2": {
+    "commit": {
+      "committed": true,
+      "orders": [
+        {
+          "shipment_id": "LX-OBX-01",
+          "depot_id": "HN-CG",
+          "cod_amount_vnd": 620000,
+          "status": "CREATED",
+          "updated_at_ms": 1764665100000
+        }
+      ],
+      "outbox_events": [
+        {
+          "id": "evt-obx-01",
+          "aggregatetype": "Shipment",
+          "aggregateid": "LX-OBX-01",
+          "type": "ShipmentCreated",
+          "payload": "{\"cod_amount_vnd\": 620000, \"depot_id\": \"HN-CG\", \"shipment_id\": \"LX-OBX-01\", \"status\": \"CREATED\", \"updated_at_ms\": 1764665100000}",
+          "created_at_ms": 1796218407649
+        }
+      ]
+    },
+    "rollback": {
+      "exception": "Simulated mid-tx failure",
+      "orders": [],
+      "outbox_events": []
+    },
+    "routed_messages": [
+      {
+        "topic": "logix.outbox.event.Shipment",
+        "partition": 4,
+        "offset": 0,
+        "key": "LX-KEY-99",
+        "value": {
+          "shipment_id": "LX-KEY-99",
+          "status": "CREATED"
+        },
+        "headers": {
+          "event_id": "evt-1",
+          "event_type": "ShipmentCREATED"
+        }
+      },
+      {
+        "topic": "logix.outbox.event.Shipment",
+        "partition": 4,
+        "offset": 1,
+        "key": "LX-KEY-99",
+        "value": {
+          "shipment_id": "LX-KEY-99",
+          "status": "IN_TRANSIT"
+        },
+        "headers": {
+          "event_id": "evt-2",
+          "event_type": "ShipmentIN_TRANSIT"
+        }
+      },
+      {
+        "topic": "logix.outbox.event.Shipment",
+        "partition": 4,
+        "offset": 2,
+        "key": "LX-KEY-99",
+        "value": {
+          "shipment_id": "LX-KEY-99",
+          "status": "COD_COLLECTED"
+        },
+        "headers": {
+          "event_id": "evt-3",
+          "event_type": "ShipmentCOD_COLLECTED"
+        }
+      }
+    ]
+  },
+  "m3": {
+    "golden_count": 5,
+    "golden_total_cod_vnd": 2650000,
+    "golden_sha256": "f5f296713454475e004e49ab7498628792136ceb80a7d33386b326610398fa56",
+    "merge_count": 5,
+    "merge_total_cod_vnd": 2650000,
+    "merge_sha256": "f5f296713454475e004e49ab7498628792136ceb80a7d33386b326610398fa56",
+    "merge_matches_golden": true,
+    "append_count": 16,
+    "append_total_cod_vnd": 10900000,
+    "append_sha256": "dee53df504e0ee3aac0a9cf1693b59cbd8e6546148a0b3c4fa2dfb324e94b65b",
+    "append_corrupted": true,
+    "append_baseline_count": 12,
+    "append_baseline_total_cod_vnd": 7850000,
+    "append_baseline_sha256": "36500a95a427a657bf933683aac3d732066c0058c726718eccfc95d3eb9b17a9",
+    "replay_extra_rows": 4
+  },
+  "m4": {
+    "lag_while_paused_bytes": 50918,
+    "alert_triggered": true,
+    "lag_after_heartbeat_bytes": 0,
+    "retained_wal_after_drop_bytes": 0
+  },
+  "m5": {
+    "v1_baseline": {
+      "compatible": true,
+      "registered_version": 1,
+      "breaking_fields": [],
+      "reasons": []
+    },
+    "v2_additive_with_default": {
+      "compatible": true,
+      "registered_version": 2,
+      "breaking_fields": [],
+      "reasons": []
+    },
+    "v3_breaking_required_no_default": {
+      "compatible": false,
+      "registered_version": null,
+      "breaking_fields": [
+        "customs_clearance_code"
+      ],
+      "reasons": [
+        "New field 'customs_clearance_code' is required but has no default; old records cannot be read by the new schema"
+      ]
+    },
+    "v4_breaking_type_change": {
+      "compatible": false,
+      "registered_version": null,
+      "breaking_fields": [
+        "cod_amount_vnd"
+      ],
+      "reasons": [
+        "Field 'cod_amount_vnd' changed type from 'int' to 'string'"
+      ]
+    }
+  }
+}
